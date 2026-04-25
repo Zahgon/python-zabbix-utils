@@ -74,28 +74,10 @@ class APIObject():
 
         # For compatibility with Python less 3.9 versions
         def removesuffix(string: str, suffix: str) -> str:
-            return str(string[:-len(suffix)]) if suffix and string.endswith(suffix) else string
+            pass
 
         def func(*args: Any, **kwargs: Any) -> Any:
-            if args and kwargs:
-                raise TypeError("Only args or kwargs should be used.")
-
-            # Support '_' suffix to avoid conflicts with python keywords
-            method = removesuffix(self.object, '_') + "." + removesuffix(name, '_')
-
-            # Support passing list of ids and params as a dict
-            params = kwargs or (
-                (args[0] if type(args[0]) in (list, dict,) else list(args)) if args else None)
-
-            log.debug("Executing %s method", method)
-
-            need_auth = method not in ModuleUtils.UNAUTH_METHODS
-
-            return self.parent.send_api_request(
-                method,
-                params,
-                need_auth
-            ).get('result')
+            pass
 
         return func
 
@@ -178,16 +160,7 @@ class ZabbixAPI():
             user (str): Basic Authentication username.
             password (str): Basic Authentication password.
         """
-
-        log.debug(
-            "Enable Basic Authentication with username:%s password:%s",
-            user,
-            ModuleUtils.HIDING_MASK
-        )
-
-        self.__basic_cred = base64.b64encode(
-            f"{user}:{password}".encode()
-        ).decode()
+        pass
 
     def api_version(self) -> APIVersion:
         """Return object of Zabbix API version.
@@ -195,10 +168,7 @@ class ZabbixAPI():
         Returns:
             APIVersion: Object of Zabbix API version
         """
-
-        if self.__version is None:
-            self.__version = APIVersion(self.apiinfo.version())
-        return self.__version
+        pass
 
     @property
     def version(self) -> APIVersion:
@@ -207,8 +177,7 @@ class ZabbixAPI():
         Returns:
             APIVersion: Object of Zabbix API version.
         """
-
-        return self.api_version()
+        pass
 
     def login(self, token: Optional[str] = None, user: Optional[str] = None,
               password: Optional[str] = None) -> None:
@@ -219,58 +188,11 @@ class ZabbixAPI():
             user (str, optional): Zabbix API username. Defaults to `None`.
             password (str, optional): Zabbix API user's password. Defaults to `None`.
         """
-
-        if token:
-            if self.version < 5.4:
-                raise APINotSupported(
-                    message="Token usage",
-                    version=self.version
-                )
-            if user or password:
-                raise ProcessingError(
-                    "Token cannot be used with username and password")
-            self.__use_token = True
-            self.__session_id = token
-            return
-
-        if not user:
-            raise ProcessingError("Username is missing")
-        if not password:
-            raise ProcessingError("User password is missing")
-
-        if self.version < 5.4:
-            user_cred = {
-                "user": user,
-                "password": password
-            }
-        else:
-            user_cred = {
-                "username": user,
-                "password": password
-            }
-
-        log.debug(
-            "Login to Zabbix API using username:%s password:%s", user, ModuleUtils.HIDING_MASK
-        )
-        self.__use_token = False
-        self.__session_id = self.user.login(**user_cred)
-
-        log.debug("Connected to Zabbix API version %s: %s", self.version, self.url)
+        pass
 
     def logout(self) -> None:
         """Logout from Zabbix API."""
-
-        if self.__session_id:
-            if self.__use_token:
-                self.__session_id = None
-                self.__use_token = False
-                return
-
-            log.debug("Logout from Zabbix API")
-            self.user.logout()
-            self.__session_id = None
-        else:
-            log.debug("You're not logged in Zabbix API")
+        pass
 
     def check_auth(self) -> bool:
         """Check authentication status in Zabbix API.
@@ -278,19 +200,7 @@ class ZabbixAPI():
         Returns:
             bool: User authentication status (`True`, `False`)
         """
-
-        if not self.__session_id:
-            log.debug("You're not logged in Zabbix API")
-            return False
-
-        if self.__use_token:
-            log.debug("Check auth session using token in Zabbix API")
-            refresh_resp = self.user.checkAuthentication(token=self.__session_id)
-        else:
-            log.debug("Check auth session using sessionid in Zabbix API")
-            refresh_resp = self.user.checkAuthentication(sessionid=self.__session_id)
-
-        return bool(refresh_resp.get('userid'))
+        pass
 
     def send_api_request(self, method: str, params: Optional[dict] = None,
                          need_auth=True) -> dict:
@@ -308,112 +218,8 @@ class ZabbixAPI():
         Returns:
             dict: Dictionary with Zabbix API response.
         """
-
-        request_json = {
-            'jsonrpc': '2.0',
-            'method': method,
-            'params': params or {},
-            'id': str(uuid4()),
-        }
-
-        headers = {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json-rpc',
-            'User-Agent': f"{__name__}/{__version__}"
-        }
-
-        if need_auth:
-            if not self.__session_id:
-                raise ProcessingError("You're not logged in Zabbix API")
-            if self.version < 6.4:
-                request_json['auth'] = self.__session_id
-            elif self.version <= 7.0 and self.__basic_cred is not None:
-                request_json['auth'] = self.__session_id
-            else:
-                headers["Authorization"] = f"Bearer {self.__session_id}"
-
-        if self.__basic_cred is not None:
-            headers["Authorization"] = f"Basic {self.__basic_cred}"
-
-        log.debug(
-            "Sending request to %s with body: %s",
-            self.url,
-            request_json
-        )
-
-        req = ul.Request(
-            self.url,
-            data=json.dumps(request_json).encode("utf-8"),
-            headers=headers,
-            method='POST'
-        )
-
-        # Disable SSL certificate validation if needed.
-        if not self.validate_certs:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-        elif self.ssl_context is not None:
-            ctx = self.ssl_context
-        else:
-            ctx = None
-
-        try:
-            resp = ul.urlopen(req, context=ctx, timeout=self.timeout)
-            resp_json = json.loads(resp.read().decode('utf-8'))
-        except URLError as err:
-            raise ProcessingError(f"Unable to connect to {self.url}:", err) from None
-        except ValueError as err:
-            raise ProcessingError("Unable to parse json:", err) from None
-
-        if method not in ModuleUtils.FILES_METHODS:
-            log.debug(
-                "Received response body: %s",
-                resp_json
-            )
-        else:
-            debug_json = resp_json.copy()
-            if debug_json.get('result'):
-                debug_json['result'] = shorten(debug_json['result'], 200, placeholder='...')
-            log.debug(
-                "Received response body (clipped): %s",
-                json.dumps(debug_json, indent=4, separators=(',', ': '))
-            )
-
-        if 'error' in resp_json:
-            err = resp_json['error'].copy()
-            err['body'] = request_json.copy()
-            raise APIRequestError(err)
-
-        return resp_json
+        pass
 
     def __check_version(self, skip_check: bool) -> None:
 
-        skip_check_help = "If you're sure zabbix_utils will work properly with your current \
-Zabbix version you can skip this check by \
-specifying skip_version_check=True when create ZabbixAPI object."
-        if self.version < __min_supported__:
-            if skip_check:
-                log.debug(
-                    "Version of Zabbix API [%s] is less than the library supports. %s",
-                    self.version,
-                    "Further library use at your own risk!"
-                )
-            else:
-                raise APINotSupported(
-                    f"Version of Zabbix API [{self.version}] is not supported by the library. " +
-                    f"The oldest supported version is {__min_supported__}.0. " + skip_check_help
-                )
-
-        if self.version > __max_supported__:
-            if skip_check:
-                log.debug(
-                    "Version of Zabbix API [%s] is more than the library was tested on. %s",
-                    self.version,
-                    "Recommended to update the library. Further library use at your own risk!"
-                )
-            else:
-                raise APINotSupported(
-                    f"Version of Zabbix API [{self.version}] was not tested with the library. " +
-                    f"The latest tested version is {__max_supported__}.0. " + skip_check_help
-                )
+        pass

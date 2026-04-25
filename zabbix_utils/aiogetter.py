@@ -66,11 +66,7 @@ Defaults to `None`.
                 raise TypeError('Value "ssl_context" should be a function.')
 
     async def __get_response(self, reader: asyncio.StreamReader) -> Optional[str]:
-        result = await ZabbixProtocol.parse_async_packet(reader, log, ProcessingError)
-
-        log.debug('Received data: %s', result)
-
-        return result
+        pass
 
     async def get(self, key: str) -> Optional[str]:
         """Gets item value from Zabbix agent by specified key.
@@ -81,60 +77,4 @@ Defaults to `None`.
         Returns:
             str: Value from Zabbix agent for specified key.
         """
-
-        packet = ZabbixProtocol.create_packet(key, log)
-
-        connection_params = {
-            "host": self.host,
-            "port": self.port
-        }
-
-        if self.source_ip:
-            connection_params['local_addr'] = (self.source_ip, 0)
-
-        if self.ssl_context:
-            connection_params['ssl'] = self.ssl_context()
-            if not isinstance(connection_params['ssl'], ssl.SSLContext):
-                raise TypeError(
-                    'Function "ssl_context" must return "ssl.SSLContext".') from None
-
-        connection = asyncio.open_connection(**connection_params)
-
-        try:
-            reader, writer = await asyncio.wait_for(connection, timeout=self.timeout)
-            writer.write(packet)
-            await writer.drain()
-        except asyncio.TimeoutError as err:
-            log.error(
-                'The connection to %s timed out after %d seconds',
-                f"{self.host}:{self.port}",
-                self.timeout
-            )
-            raise err
-        except (ConnectionRefusedError, socket.gaierror) as err:
-            log.error(
-                'An error occurred while trying to connect to %s: %s',
-                f"{self.host}:{self.port}",
-                getattr(err, 'msg', str(err))
-            )
-            raise err
-        except (OSError, socket.error) as err:
-            log.warning(
-                'An error occurred while trying to send to %s: %s',
-                f"{self.host}:{self.port}",
-                getattr(err, 'msg', str(err))
-            )
-            raise err
-
-        try:
-            response = await self.__get_response(reader)
-        except (ConnectionResetError, asyncio.exceptions.IncompleteReadError) as err:
-            log.debug('Get value error: %s', err)
-            log.warning('Check access restrictions in Zabbix agent configuration.')
-            raise err
-        log.debug('Response from [%s:%s]: %s', self.host, self.port, response)
-
-        writer.close()
-        await writer.wait_closed()
-
-        return AgentResponse(response)
+        pass

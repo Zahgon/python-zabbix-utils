@@ -54,8 +54,7 @@ class APIVersion():
         Returns:
             bool: `True` if the current version is LTS.
         """
-
-        return self.__second == 0
+        pass
 
     @property
     def major(self) -> float:
@@ -64,8 +63,7 @@ class APIVersion():
         Returns:
             float: A major version number.
         """
-
-        return float(f"{self.__first}.{self.__second}")
+        pass
 
     @property
     def minor(self) -> int:
@@ -74,18 +72,11 @@ class APIVersion():
         Returns:
             int: A minor version number.
         """
-
-        return self.__third
+        pass
 
     def __parse_version(self, ver: str) -> List[Any]:
         # Parse the version string into a list of integers.
-        match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)', ver)
-        if match is None:
-            raise ValueError(
-                f"Unable to parse version of Zabbix API: {ver}. " +
-                f"Default '{__max_supported__}.0' format is expected."
-            ) from None
-        return list(map(int, match.groups()))
+        pass
 
     def __str__(self) -> str:
         return self.__raw
@@ -168,25 +159,7 @@ class TrapperResponse():
         Raises:
             ProcessingError: Raises if unexpected response received
         """
-
-        fields = {
-            "processed": ('[Pp]rocessed', r'\d+'),
-            "failed": ('[Ff]ailed', r'\d+'),
-            "total": ('[Tt]otal', r'\d+'),
-            "time": ('[Ss]econds spent', r'\d+\.\d+')
-        }
-
-        pattern = re.compile(
-            r";\s+?".join([rf"{r[0]}:\s+?(?P<{k}>{r[1]})" for k, r in fields.items()])
-        )
-
-        info = response.get('info')
-        if not info:
-            raise ProcessingError(f"Received unexpected response: {response}")
-
-        res = pattern.search(info).groupdict()
-
-        return res
+        pass
 
     def add(self, response: dict, chunk: Union[int, None] = None):
         """Add and merge response data from Zabbix.
@@ -195,26 +168,7 @@ class TrapperResponse():
             response (dict): Raw response from Zabbix.
             chunk (int, optional): Chunk number. Defaults to `None`.
         """
-
-        resp = self.parse(response)
-
-        def add_value(cls, key, value):
-            setattr(
-                cls,
-                key,
-                getattr(cls, key) + value
-            )
-
-        for k, v in resp.items():
-            add_value(
-                self,
-                f"_{self.__class__.__name__}__{k}",
-                Decimal(v) if '.' in v else int(v)
-            )
-        if chunk is not None:
-            self.__chunk = chunk
-
-        return self
+        pass
 
     @property
     def processed(self) -> int:
@@ -223,8 +177,7 @@ class TrapperResponse():
         Returns:
             int: Number of processed packets.
         """
-
-        return self.__processed
+        pass
 
     @property
     def failed(self) -> int:
@@ -233,8 +186,7 @@ class TrapperResponse():
         Returns:
             int: Number of failed packets.
         """
-
-        return self.__failed
+        pass
 
     @property
     def total(self) -> int:
@@ -243,8 +195,7 @@ class TrapperResponse():
         Returns:
             int: Total number of packets.
         """
-
-        return self.__total
+        pass
 
     @property
     def time(self) -> int:
@@ -253,8 +204,7 @@ class TrapperResponse():
         Returns:
             int: Spent time for the packets sending.
         """
-
-        return self.__time
+        pass
 
     @property
     def chunk(self) -> int:
@@ -263,8 +213,7 @@ class TrapperResponse():
         Returns:
             int: Number of the current chunk.
         """
-
-        return self.__chunk
+        pass
 
 
 class ItemValue():
@@ -312,8 +261,7 @@ class ItemValue():
         Returns:
             dict: Object attributes in dictionary.
         """
-
-        return {k: v for k, v in self.__dict__.items() if v is not None}
+        pass
 
 
 class Node():
@@ -352,15 +300,7 @@ class Cluster():
         self.nodes = self.__parse_ha_node(addr)
 
     def __parse_ha_node(self, node_list: list) -> list:
-        nodes = []
-        for node_item in node_list:
-            node_item = node_item.strip()
-            if ':' in node_item:
-                nodes.append(Node(*node_item.split(':')))
-            else:
-                nodes.append(Node(node_item, '10051'))
-
-        return nodes
+        pass
 
     def __str__(self) -> str:
         return json.dumps([(node.address, node.port) for node in self.nodes])

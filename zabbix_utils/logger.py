@@ -41,13 +41,7 @@ class SensitiveFilter(logging.Filter):
         super().__init__(*args, **kwargs)
 
     def __hide_data(self, raw_data):
-        return json.dumps(ModuleUtils.hide_private(raw_data), indent=4, separators=(',', ': '))
+        pass
 
     def filter(self, record):
-        if isinstance(record.args, tuple):
-            record.args = tuple(self.__hide_data(arg)
-                                if isinstance(arg, dict) else arg for arg in record.args)
-        if isinstance(record.args, dict):
-            record.args = self.__hide_data(record.args)
-
-        return 1
+        pass
